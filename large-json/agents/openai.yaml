@@ -1,0 +1,4 @@
+interface:
+  display_name: "Large JSON"
+  short_description: "Inspect, query, transform, and diff large JSON"
+  default_prompt: "Use $large-json to inspect this JSON safely, query only the needed data, and avoid loading oversized content into context."

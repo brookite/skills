@@ -1,0 +1,7 @@
+interface:
+  display_name: "Fabric Minecraft Modding"
+  short_description: "Add Fabric mod features using versioned sources"
+  default_prompt: "Use $fabric-minecraft-modding to add this feature to the Fabric mod after checking the project's Minecraft, Fabric, Loom, Yarn, and dependency sources."
+
+policy:
+  allow_implicit_invocation: true

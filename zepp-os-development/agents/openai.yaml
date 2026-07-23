@@ -1,0 +1,4 @@
+interface:
+  display_name: "Zepp OS Development"
+  short_description: "Build Amazfit apps and watch faces for Zepp OS"
+  default_prompt: "Use $zepp-os-development to create or update a Zepp OS app or watch face."

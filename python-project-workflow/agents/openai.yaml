@@ -1,0 +1,4 @@
+interface:
+  display_name: "Python Project Workflow"
+  short_description: "Develop and verify typed Python projects"
+  default_prompt: "Use $python-project-workflow to inspect, modify, lint, organize imports, and type-check this Python project."

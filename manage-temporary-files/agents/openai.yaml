@@ -1,0 +1,4 @@
+interface:
+  display_name: "Manage Temporary Files"
+  short_description: "Create and safely clean temporary work files"
+  default_prompt: "Use $manage-temporary-files to create temporary workspace files safely and clean them up when the task is complete."

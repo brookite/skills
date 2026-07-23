@@ -1,0 +1,7 @@
+interface:
+  display_name: "Docker Compose Runtime"
+  short_description: "Inspect and modify running Compose containers"
+  default_prompt: "Use $docker-compose-runtime to inspect this running Docker Compose project, enter containers, analyze logs, and make safe runtime or persistent changes."
+
+policy:
+  allow_implicit_invocation: true
