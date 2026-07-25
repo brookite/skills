@@ -5,7 +5,7 @@ description: Maintain implementation context and project documentation for perso
 
 # Manage an application project
 
-Treat the repository, its code, tests, history, and project documents as one shared project memory. Optimize first for reliable handoff between sessions and developers, and second for a clear specification for users and developers.
+Treat the repository, its code, tests, history, and project documents as one shared project memory. Use this skill to restore an agent's understanding of the project reliably between sessions, then to keep that memory accurate for the next session or developer. Optimize first for reliable handoff and second for a clear specification for users and developers.
 
 Write project documents in English unless the user or repository explicitly requires another language. Preserve an established project language instead of translating documents incidentally.
 
@@ -18,13 +18,15 @@ Do not begin implementation from a single prompt or one document in isolation. F
 3. Inventory the application structure, manifests, build configuration, tests, and documentation. Locate at least:
    - `README.md`;
    - `docs/IDEA.md` and `docs/SPEC.md`;
-   - `docs/specs/`, `docs/plans/`, and `docs/guides/`;
+   - `docs/specs/` or `docs/superpowers/specs/`; `docs/plans/` or `docs/superpowers/plans/`; and `docs/guides/`;
    - `docs/MILESTONES.md` or `docs/BACKLOG.md`;
-   - `docs/PROJECT_LOG.md` and `docs/NOTICES.md`.
-4. Read the documents in this order when present: `IDEA.md`; `PROJECT_LOG.md` (start with `Current state` and the latest log entries); the milestone or backlog tracker; `SPEC.md` and linked specifications; active plans; `NOTICES.md`; then the user-facing `README.md` and relevant guides.
+   - `docs/PROJECT_LOG.md`, `docs/logs/`, and `docs/NOTICES.md`.
+4. Read the documents in this order when present: `IDEA.md`; `PROJECT_LOG.md` (start with `Current state`; if it is an index, read the latest linked daily log and any entry relevant to active work); the milestone or backlog tracker; `SPEC.md` and linked specifications; active plans; `NOTICES.md`; then the user-facing `README.md` and relevant guides.
 5. Inspect recent version-control history and the implementation paths named by active specifications and plans. Check tests or other verification evidence before accepting an implementation claim.
 6. Reconcile documents with the code. Record contradictions, stale links, undocumented behavior, and uncertain claims. Treat executable behavior and current verification as evidence of what exists, but do not silently redefine intended behavior when the specification differs.
 7. State the recovered current phase, implemented capabilities, active work, constraints, relevant uncommitted changes, and the next concrete task before making substantial changes.
+
+When establishing or repairing project documentation, add a short statement in the applicable `AGENTS.md`, `CLAUDE.md`, or `docs/SPEC.md` that names `manage-app-project` and says it is used to organize agent work and restore project context between sessions. Prefer an existing agent-instruction file; use the specification only when it is the project's established place for agent workflow guidance. Do not duplicate the statement across files without a project-specific reason.
 
 If core documents are missing, recover what can be proven from code, tests, history, and the user's request. Mark uncertainty explicitly; do not invent product decisions merely to complete a template.
 
@@ -44,15 +46,18 @@ Do not maintain two competing sources of current priorities. When the MVP transi
 Use [references/project-documents.md](references/project-documents.md) when creating, restructuring, or substantially updating project documents. Follow these ownership boundaries:
 
 - `docs/IDEA.md`: informal entry point describing the idea, motivation, rough direction, and possible technical choices. It is not normative. When creating a new Git repository, add this path to `.git/info/exclude` unless the user intends to share and version the idea; explain that this exclusion is local to one clone.
-- `docs/SPEC.md`: normative, project-wide specification. Keep it precise and testable. When it becomes large, move bounded topics to `docs/specs/` and link them from `SPEC.md` as the specification index.
-- `docs/specs/`: focused normative specifications for features, subsystems, interfaces, or cross-cutting behavior.
-- `docs/plans/`: implementation plans derived from accepted specifications. Plans describe how to deliver work, not what the product means.
-- `docs/PROJECT_LOG.md`: durable handoff memory with `Log` and `Current state` sections. Append dated, material events to `Log`; rewrite `Current state` so it remains a concise snapshot rather than a second history.
+- `docs/SPEC.md`: normative, project-wide specification. Keep it precise and testable. When it becomes large, move bounded topics to `docs/specs/` or `docs/superpowers/specs/` and link them from `SPEC.md` as the specification index.
+- `docs/specs/` or `docs/superpowers/specs/`: focused normative specifications for features, subsystems, interfaces, or cross-cutting behavior.
+- `docs/plans/` or `docs/superpowers/plans/`: implementation plans derived from accepted specifications. Plans describe how to deliver work, not what the product means.
+- `docs/PROJECT_LOG.md`: durable handoff memory with `Log` and `Current state` sections. For a small project, append dated, material events to `Log`. For a large project with many stages or complex logic, make `Log` an index to `docs/logs/YYYY-MM-DD.md`: each index entry must link to its daily file and summarize its contents in one sentence. Rewrite `Current state` so it remains a concise snapshot rather than a second history.
+- `docs/logs/YYYY-MM-DD.md`: daily detailed handoff record used only when `PROJECT_LOG.md` is an index. Record that day's material implementation, specification, decision, verification, blocker, and next-step details without duplicating the snapshot in `Current state`.
 - `docs/NOTICES.md`: non-obvious accepted constraints, deliberate limitations, compatibility caveats, and tradeoffs that must not surprise a future developer. Do not use it as a task list or generic issue dump.
 - `README.md`: concise user-facing description, setup, usage, and tutorials. Avoid session history and internal planning detail.
 - `docs/guides/`: optional, task-focused user guides that would make the README too long.
 
 Create only documents that serve the current project. Empty directories and placeholder files reduce trust.
+
+Use the project's established specifications and plans location. Do not create duplicate active documents across the standard and `docs/superpowers/` paths; if both exist, follow their documented ownership and links.
 
 ## Track specification and plan state
 
@@ -75,7 +80,7 @@ For each implementation task:
 3. Implement the smallest coherent slice and add or update verification appropriate to the codebase.
 4. Compare the result with acceptance criteria, relevant specs, and documented limitations.
 5. Update document state and progress only from verified results. Repair affected relative links.
-6. Add a concise `PROJECT_LOG.md` event for material work and refresh `Current state` with the actual phase, working capabilities, active work, known blockers, verification status, and next step.
+6. Record material work in the project log and refresh `Current state` with the actual phase, working capabilities, active work, known blockers, verification status, and next step. If `PROJECT_LOG.md` is an index, update that day's `docs/logs/YYYY-MM-DD.md` and add or update one linked, one-sentence index entry; otherwise append a concise event directly to `PROJECT_LOG.md`.
 7. Update `NOTICES.md` only when a durable, non-obvious constraint or tradeoff was introduced or changed.
 8. Update `README.md` or a guide when user-visible setup or behavior changed.
 
@@ -89,7 +94,7 @@ Before ending a session:
 2. Run relevant tests, linters, builds, or focused checks; record what passed, failed, or was not run.
 3. Ensure active specs and plans have accurate status, progress, and implementation links.
 4. Ensure the active tracker identifies the current milestone or prioritized backlog work.
-5. Refresh `PROJECT_LOG.md` so another developer can resume without reconstructing the session from chat.
+5. Refresh `PROJECT_LOG.md` so another developer can resume without reconstructing the session from chat. When it is an index, also ensure the current `docs/logs/YYYY-MM-DD.md` file is accurate and linked with a one-sentence description.
 6. Surface contradictions, blockers, assumptions awaiting confirmation, and the single best next action.
 
 Do not claim a clean handoff when the code, tracker, plan state, and `Current state` disagree.

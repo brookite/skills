@@ -76,7 +76,7 @@ Status: Not started
 Why: Provide a repeatable installation and release path for initial users.
 ```
 
-Prefer outcome-oriented stages over lists of low-level code tasks. Put detailed execution steps in `docs/plans/`.
+Prefer outcome-oriented stages over lists of low-level code tasks. Put detailed execution steps in `docs/plans/` or `docs/superpowers/plans/`, following the project's established location.
 
 ## Post-MVP backlog
 
@@ -103,7 +103,9 @@ Do not disguise large product questions as enhancement bullets. Promote them to 
 
 ## Project log
 
-Keep both required sections in `docs/PROJECT_LOG.md`:
+Use one of these two forms. Keep both required sections in `docs/PROJECT_LOG.md` in either form.
+
+For a small project, keep dated entries directly in the file:
 
 ```markdown
 # Project log
@@ -129,6 +131,30 @@ Keep both required sections in `docs/PROJECT_LOG.md`:
 
 Append log entries for material implementation, specification changes, migrations, releases, and decisions that alter future work. Do not log trivial formatting or every command. Keep `Current state` short, current, and directly actionable.
 
+For a large project with many stages or complex logic, use `PROJECT_LOG.md` as an index and keep detailed daily records in `docs/logs/YYYY-MM-DD.md`:
+
+```markdown
+# Project log
+
+## Log
+
+- [2026-07-23](logs/2026-07-23.md) — Implemented local project persistence, verified its core flows, and documented the remaining recovery-error UI work.
+- [2026-07-24](logs/2026-07-24.md) — Added recovery-error UI and tests; packaging validation remains outstanding.
+
+## Current state
+
+- Phase: MVP, M2 in progress.
+- Working: create, edit, save, reopen, and recover a local project.
+- Active work: packaging validation from `docs/plans/project-persistence.md`.
+- Constraints: local storage only; see `NOTICES.md#local-only-storage`.
+- Verification: persistence and recovery UI unit tests pass; packaging is not yet tested.
+- Next action: run the packaged-application smoke test.
+```
+
+Name each daily file exactly `YYYY-MM-DD.md`. Keep each index description to one sentence and make it describe the linked file, not merely repeat its date. Read the latest linked log and logs relevant to active work when restoring context; do not load the entire historical archive unless needed.
+
+When establishing project instructions, put a short statement in the applicable `AGENTS.md`, `CLAUDE.md`, or `docs/SPEC.md` naming `manage-app-project` as the skill used to organize agent work and restore context between sessions. Prefer `AGENTS.md` or `CLAUDE.md` when present, and keep a single authoritative statement.
+
 ## Notices and limitations
 
 Structure `docs/NOTICES.md` around the project rather than a fixed template. A useful notice explains:
@@ -144,7 +170,7 @@ Use notices for accepted realities, not speculative risks. Keep unaccepted propo
 
 ## Specification index
 
-For a small project, `docs/SPEC.md` may contain the whole normative contract. When split, keep the top-level file as an index and shared contract:
+For a small project, `docs/SPEC.md` may contain the whole normative contract. When split, keep the top-level file as an index and shared contract; place detailed files in either `docs/specs/` or `docs/superpowers/specs/`, following the project's established location:
 
 ```markdown
 # Project specification
@@ -195,7 +221,7 @@ Specification: [Project persistence](../specs/project-persistence.md)
 - Manual restart and recovery scenario in the packaged application.
 ```
 
-Make dependencies, migrations, compatibility concerns, and verification steps explicit when they affect execution. Archive the plan when its implementation is complete. Mark it `superseded` and link its replacement when another plan takes over the work.
+Store implementation plans in either `docs/plans/` or `docs/superpowers/plans/`, following the project's established location. Do not duplicate active plans between those paths. Make dependencies, migrations, compatibility concerns, and verification steps explicit when they affect execution. Archive the plan when its implementation is complete. Mark it `superseded` and link its replacement when another plan takes over the work.
 
 ## README and guides
 
