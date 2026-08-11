@@ -73,6 +73,8 @@ Use `archived` for a retained document that is no longer active and has no direc
 
 ## Work from specification to verified code
 
+When operating in Plan mode, keep the plan in the planning interface while it is under review. After the user approves the plan and implementation begins, save the approved plan as a file in the project's plan directory: use `docs/superpowers/plans/` when that directory exists; otherwise use `docs/plans/`. Follow the project's established plan naming and metadata conventions.
+
 For each implementation task:
 
 1. Identify the governing specification, active plan, milestone or backlog item, and notices.

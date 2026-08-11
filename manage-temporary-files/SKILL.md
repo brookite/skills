@@ -1,6 +1,6 @@
 ---
 name: manage-temporary-files
-description: "Create, use, and clean up temporary files and directories needed during an agent session. Use whenever Codex needs scratch space, intermediate artifacts, extracted data, generated diagnostics, transient downloads, caches, or other files that are not intended to remain as project deliverables. Prefer a project-local .tmp directory, maintain Git ignore rules, and fall back to the operating system TEMP directory on Windows or Linux when project-local temporary storage is unavailable."
+description: "Create, use, and clean up temporary files and directories needed during an agent session. Use whenever Codex needs scratch space, intermediate artifacts, extracted data, generated diagnostics, transient downloads, caches, or other files that are not intended to remain as project deliverables. Prefer a project-local .tmp directory, maintain Git ignore rules, and fall back to the operating system's standard temporary directory when project-local temporary storage is unavailable."
 ---
 
 # Manage Temporary Files
@@ -36,11 +36,7 @@ Do not modify `.gitignore` outside a Git worktree. Do not use Git's local exclud
 
 ## Use System TEMP As Fallback
 
-Use the platform API or environment rather than hard-coding a temporary path:
-
-- On Linux and other POSIX systems, use `$TMPDIR` when set and valid; otherwise use the platform temporary-directory API, which commonly resolves to `/tmp`.
-- On Windows, use `%TEMP%`, `$env:TEMP`, or the platform temporary-directory API such as `[System.IO.Path]::GetTempPath()`.
-- In Python, prefer `tempfile.TemporaryDirectory()` or `tempfile.NamedTemporaryFile()` so platform selection and cleanup are handled correctly.
+Use the runtime's platform-independent temporary-file API rather than hard-coding a path or reading an operating-system-specific environment variable. In Python, prefer `tempfile.TemporaryDirectory()` or `tempfile.NamedTemporaryFile()` so location selection and cleanup are handled correctly on every supported platform.
 
 Still use a unique task-specific directory or file within system TEMP. Record its exact path for cleanup. Never assume that the entire shared system temporary directory belongs to the current task.
 

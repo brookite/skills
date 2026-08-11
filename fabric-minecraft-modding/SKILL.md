@@ -21,20 +21,10 @@ Use this skill when the user asks to add, change, debug, or port a feature in a 
 
 Read the project files that determine versions and structure:
 
-```bash
-ls
+```text
 rg -n "minecraft_version|yarn_mappings|loader_version|fabric_version|loom|mod_version|maven|modImplementation|include|api|implementation" gradle.properties build.gradle build.gradle.kts settings.gradle settings.gradle.kts libs.versions.toml
 rg -n "fabric.mod.json|entrypoints|mixins|accessWidener|environment|depends|breaks|suggests" .
-find src -maxdepth 4 -type f | sed -n '1,120p'
-```
-
-PowerShell equivalents:
-
-```powershell
-Get-ChildItem
-rg -n "minecraft_version|yarn_mappings|loader_version|fabric_version|loom|mod_version|maven|modImplementation|include|api|implementation" gradle.properties build.gradle build.gradle.kts settings.gradle settings.gradle.kts libs.versions.toml
-rg -n "fabric.mod.json|entrypoints|mixins|accessWidener|environment|depends|breaks|suggests" .
-Get-ChildItem src -Recurse -File -Depth 4 | Select-Object -First 120
+rg --files src
 ```
 
 Capture:
@@ -49,20 +39,12 @@ Capture:
 - Mod ID, entrypoints, mixin config files, access widener file.
 - Extra helper libraries such as Mod Menu, Cloth Config, Architectury, Cardinal Components, Trinkets, GeckoLib, Sodium API integration, or custom included jars.
 
-Use the Gradle wrapper when available:
+Use the Gradle wrapper when available. In the commands below, replace `{gradle-wrapper}` with the project's launcher for the current platform: `./gradlew` on POSIX systems or `gradlew.bat` on Windows.
 
-```bash
-./gradlew -version
-./gradlew projects
-./gradlew dependencies --configuration modImplementation
-```
-
-On Windows PowerShell or cmd, use the wrapper batch file when present:
-
-```powershell
-.\gradlew.bat -version
-.\gradlew.bat projects
-.\gradlew.bat dependencies --configuration modImplementation
+```text
+{gradle-wrapper} -version
+{gradle-wrapper} projects
+{gradle-wrapper} dependencies --configuration modImplementation
 ```
 
 If Gradle commands require network and fail due to sandbox/network limits, continue from local files and caches, and state the limitation.
@@ -95,29 +77,19 @@ Common places to inspect:
 build/.gradle/
 ```
 
-Search by Minecraft version, mapping mode, and likely class names:
+Determine the Gradle user home from the `Gradle user home` line printed by `{gradle-wrapper} -version`. Search existing project and user cache roots by Minecraft version, mapping mode, and likely class names. These `rg` commands work across supported platforms when given the resolved path explicitly:
 
-```bash
-find .gradle "$HOME/.gradle" -path '*loom*' -o -path '*minecraftMaven*' 2>/dev/null
-find .gradle "$HOME/.gradle" -type f \( -name '*minecraft*source*.jar' -o -name '*minecraft*sources*.jar' -o -name '*mapped*.jar' -o -name '*intermediary*.jar' -o -name '*yarn*.jar' \) 2>/dev/null
-find .idea/libraries -type f 2>/dev/null | rg 'Minecraft|Yarn|fabric|loom|sources'
-```
-
-PowerShell cache search:
-
-```powershell
-$gradleRoots = @(".gradle", "$env:USERPROFILE\.gradle") | Where-Object { Test-Path $_ }
-Get-ChildItem $gradleRoots -Recurse -ErrorAction SilentlyContinue | Where-Object { $_.FullName -match "loom|minecraftMaven" }
-Get-ChildItem $gradleRoots -Recurse -File -ErrorAction SilentlyContinue | Where-Object { $_.Name -like "*minecraft*source*.jar" -or $_.Name -like "*minecraft*sources*.jar" -or $_.Name -like "*mapped*.jar" -or $_.Name -like "*intermediary*.jar" -or $_.Name -like "*yarn*.jar" }
-Get-ChildItem .idea/libraries -Recurse -File -ErrorAction SilentlyContinue | Select-String -Pattern "Minecraft|Yarn|fabric|loom|sources"
+```text
+rg --files --hidden --no-ignore .gradle "<Gradle user home>" | rg "loom|minecraftMaven|minecraft.*sources?\.jar|mapped.*\.jar|intermediary.*\.jar|yarn.*\.jar"
+rg --files --hidden --no-ignore .idea/libraries | rg "Minecraft|Yarn|fabric|loom|sources"
 ```
 
 Loom cache layout varies by Loom and Gradle versions. `./.gradle/loom-cache/minecraftMaven` is a good first place, but not the only one. Also inspect generated IDE libraries and Gradle module cache entries for attached `-sources.jar`.
 
 If only jars exist, inspect them:
 
-```bash
-jar tf path/to/sources.jar | rg 'net/minecraft/.+\\.java$'
+```text
+jar tf path/to/sources.jar | rg "net/minecraft/.+\\.java$"
 jar xf path/to/sources.jar net/minecraft/path/ClassName.java
 ```
 
@@ -143,17 +115,10 @@ Use `rg` on extracted sources or cached source directories for method names, str
 
 ## Fabric And Helper Libraries
 
-Use the project's resolved dependencies or Gradle files to understand Fabric and helper libraries. Search local Gradle caches for their source jars:
+Use the project's resolved dependencies or Gradle files to understand Fabric and helper libraries. Search local Gradle caches for their source jars, substituting the resolved Gradle user home:
 
-```bash
-find "$HOME/.gradle/caches/modules-2/files-2.1" .gradle -type f \( -name '*fabric-api*sources*.jar' -o -name '*fabric-loader*sources*.jar' -o -name '*modmenu*sources*.jar' -o -name '*cloth-config*sources*.jar' \) 2>/dev/null
-```
-
-PowerShell:
-
-```powershell
-$moduleRoots = @("$env:USERPROFILE\.gradle\caches\modules-2\files-2.1", ".gradle") | Where-Object { Test-Path $_ }
-Get-ChildItem $moduleRoots -Recurse -File -ErrorAction SilentlyContinue | Where-Object { $_.Name -like "*fabric-api*sources*.jar" -or $_.Name -like "*fabric-loader*sources*.jar" -or $_.Name -like "*modmenu*sources*.jar" -or $_.Name -like "*cloth-config*sources*.jar" }
+```text
+rg --files --hidden --no-ignore .gradle "<Gradle user home>/caches/modules-2/files-2.1" | rg "(fabric-api|fabric-loader|modmenu|cloth-config).*sources.*\.jar"
 ```
 
 When source jars exist, inspect APIs directly. When they do not, read official docs or upstream source if network is available and the user/task needs it. Always match documentation to the project's dependency version or closest compatible version.
@@ -169,20 +134,11 @@ Check Fabric API event availability before writing a Mixin. If an event exists f
 5. Update `fabric.mod.json`, mixin config, access widener, resources, datagen, or build files only when required.
 6. Compile or run focused Gradle tasks:
 
-```bash
-./gradlew compileJava
-./gradlew build
-./gradlew runClient
-./gradlew runServer
-```
-
-Windows:
-
-```powershell
-.\gradlew.bat compileJava
-.\gradlew.bat build
-.\gradlew.bat runClient
-.\gradlew.bat runServer
+```text
+{gradle-wrapper} compileJava
+{gradle-wrapper} build
+{gradle-wrapper} runClient
+{gradle-wrapper} runServer
 ```
 
 Choose the smallest meaningful verification first. Do not run a full client/server if compilation already exposes the issue and the user did not ask for runtime testing.
