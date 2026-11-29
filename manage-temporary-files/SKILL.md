@@ -1,11 +1,20 @@
 ---
 name: manage-temporary-files
-description: "Create, use, and clean up temporary files and directories needed during an agent session. Use whenever Codex needs scratch space, intermediate artifacts, extracted data, generated diagnostics, transient downloads, caches, or other files that are not intended to remain as project deliverables. Prefer a project-local .tmp directory, maintain Git ignore rules, and fall back to the operating system's standard temporary directory when project-local temporary storage is unavailable."
+description: "Create, use, and clean up temporary files and directories during a Codex session. Use only when running in Codex, and only when the task needs real scratch space: several files or a working directory for intermediate artifacts, extracted data, generated diagnostics, transient downloads, or caches that are not project deliverables. Do not use in Claude Code or any other agent that provides its own scratch directory. Prefer a project-local .tmp directory, keep it out of Git through .git/info/exclude, and fall back to the operating system's standard temporary directory when project-local temporary storage is unavailable."
+compatibility: "Designed for Codex only; other agents provide their own scratch directory and should not use it."
 ---
 
 # Manage Temporary Files
 
 Keep transient work separate from project sources and final deliverables. Track every temporary path created during the session so it can be cleaned safely.
+
+## Applicability
+
+This skill is written for Codex, which does not assign a per-session scratch directory. Use it only when running in Codex. Other agents, such as Claude Code, designate their own scratch or temporary directory; in them, follow that mechanism and do not apply this skill, in particular do not create `.tmp` or change any ignore rules.
+
+If the Codex session explicitly designates a scratch directory for the task, use that directory and skip the project-local `.tmp` and ignore-rule steps below. The safety and cleanup rules still apply.
+
+For a single short-lived file, skip the subdirectory ceremony: create it with the system temporary-file mechanism (see below), use it, and delete it.
 
 ## Select The Location
 
@@ -22,21 +31,20 @@ Create a uniquely named session or task subdirectory inside the selected locatio
 
 Do not place final user deliverables in temporary storage. Move or create anything the user must retain in an appropriate persistent project path before cleanup.
 
-## Maintain Git Ignore Rules
+## Keep .tmp Out Of Git
 
-When the project is inside a Git worktree, use the worktree root's `.tmp` directory and inspect the root `.gitignore` before creating it. Ensure the root `.gitignore` contains a rule that ignores the root temporary directory:
+Do this only when using the project-local `.tmp` inside a Git worktree, before creating the directory. Do nothing outside a Git worktree.
 
-```gitignore
-/.tmp/
-```
+Use the worktree root's `.tmp`. If `git check-ignore -q .tmp/` (run from the worktree root) shows it is already ignored by any rule, change nothing. Otherwise ignore it with the first option that works:
 
-If an existing rule already ignores the same root directory, do not add a duplicate. Otherwise, add `/.tmp/` while preserving the file's formatting and existing content. Create the root `.gitignore` if it does not exist. This ignore-rule change is persistent project hygiene, not a temporary artifact, so do not remove it during cleanup.
+1. Preferred: add `/.tmp/` to the repository's local exclude file, `.git/info/exclude`. Resolve its path with `git rev-parse --git-path info/exclude`, which is correct in linked worktrees and for `.git` files. Create the file or its directory if missing, append the rule on its own line, and keep existing content. This keeps the change out of the project's tracked files, but it is local to this clone.
+2. Fallback: when the exclude file cannot be written (for example, the sandbox protects `.git`), add `/.tmp/` to the worktree root's `.gitignore`, preserving its formatting and content, and creating it if it does not exist. This is a tracked change, so report it in the final response.
 
-Do not modify `.gitignore` outside a Git worktree. Do not use Git's local exclude file as a substitute for the project rule.
+Either ignore rule is persistent project hygiene, not a temporary artifact: do not remove it during cleanup.
 
 ## Use System TEMP As Fallback
 
-Use the runtime's platform-independent temporary-file API rather than hard-coding a path or reading an operating-system-specific environment variable. In Python, prefer `tempfile.TemporaryDirectory()` or `tempfile.NamedTemporaryFile()` so location selection and cleanup are handled correctly on every supported platform.
+Use the runtime's platform-independent temporary-file mechanism rather than hard-coding a path or reading an operating-system-specific environment variable. In a shell, prefer `mktemp -d` (or `mktemp` for one file). In Python, prefer `tempfile.TemporaryDirectory()` or `tempfile.NamedTemporaryFile()`, which also handle cleanup.
 
 Still use a unique task-specific directory or file within system TEMP. Record its exact path for cleanup. Never assume that the entire shared system temporary directory belongs to the current task.
 
