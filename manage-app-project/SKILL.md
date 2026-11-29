@@ -1,6 +1,6 @@
 ---
 name: manage-app-project
-description: Maintain implementation context and project documentation for personal software application projects. Use when starting, resuming, planning, implementing, or handing off work in an application codebase; when reconstructing project state across sessions or developers; or when creating and synchronizing README.md, docs/IDEA.md, docs/SPEC.md, specs, plans, milestones, backlog, project log, notices, and user guides. Do not use for non-application projects or documentation work unrelated to an application codebase.
+description: Maintain implementation context and project documentation for personal software application projects. Use when resuming or handing off multi-session work in an application codebase; when reconstructing project state across sessions or developers; when saving an approved plan with its specification; or when creating and synchronizing README.md, docs/IDEA.md, docs/SPEC.md, specs, plans, project log, notices, user guides, and optional milestone or backlog trackers. Do not use for trivial one-off edits, non-application projects, or documentation work unrelated to an application codebase.
 ---
 
 # Manage an application project
@@ -9,9 +9,15 @@ Treat the repository, its code, tests, history, and project documents as one sha
 
 Write project documents in English unless the user or repository explicitly requires another language. Preserve an established project language instead of translating documents incidentally.
 
-## Start every work session by restoring context
+## Scale the process to the task
 
-Do not begin implementation from a single prompt or one document in isolation. First build a concise, evidence-based view of the project:
+Do not run the full process for every request. Skip it for trivial one-off edits (a typo, a single-line fix, a question about the code) unless the user asks for documentation or handoff.
+
+For a small project, a lightweight setup is enough: `README.md`, `docs/PROJECT_LOG.md` with `Current state`, and optionally `docs/SPEC.md`. Add other documents only when the project's size or complexity makes them pay for themselves. Respect the project's existing documentation conventions and do not impose this structure on a project that already works differently.
+
+## Start a work session by restoring context
+
+For non-trivial work, do not begin implementation from a single prompt or one document in isolation. First build a concise, evidence-based view of the project. Read only what exists and what the task needs:
 
 1. Locate the repository or workspace root and read applicable agent instructions.
 2. Inspect the working tree before editing. Preserve unrelated user changes and identify unfinished work.
@@ -19,7 +25,7 @@ Do not begin implementation from a single prompt or one document in isolation. F
    - `README.md`;
    - `docs/IDEA.md` and `docs/SPEC.md`;
    - `docs/specs/` or `docs/superpowers/specs/`; `docs/plans/` or `docs/superpowers/plans/`; and `docs/guides/`;
-   - `docs/MILESTONES.md` or `docs/BACKLOG.md`;
+   - `docs/MILESTONES.md` or `docs/BACKLOG.md`, if the project keeps a tracker;
    - `docs/PROJECT_LOG.md`, `docs/logs/`, and `docs/NOTICES.md`.
 4. Read the documents in this order when present: `IDEA.md`; `PROJECT_LOG.md` (start with `Current state`; if it is an index, read the latest linked daily log and any entry relevant to active work); the milestone or backlog tracker; `SPEC.md` and linked specifications; active plans; `NOTICES.md`; then the user-facing `README.md` and relevant guides.
 5. Inspect recent version-control history and the implementation paths named by active specifications and plans. Check tests or other verification evidence before accepting an implementation claim.
@@ -30,7 +36,9 @@ When establishing or repairing project documentation, add a short statement in t
 
 If core documents are missing, recover what can be proven from code, tests, history, and the user's request. Mark uncertainty explicitly; do not invent product decisions merely to complete a template.
 
-## Select the project tracker
+## Optionally keep a project tracker
+
+A tracker is optional. Create and maintain one on your own initiative when the project has enough staged or deferred work to justify it; do not ask the user for permission, and do not create one for a project whose work fits in the plan and `Current state`. Once a tracker exists, keep it current as part of normal work.
 
 Determine whether the application is still implementing its MVP:
 
@@ -61,19 +69,26 @@ Use the project's established specifications and plans location. Do not create d
 
 ## Track specification and plan state
 
-Specifications and plans may use YAML frontmatter. Add it when the repository benefits from machine-readable handoff state, and keep field names consistent across the project. Track:
+Specifications and plans may use YAML frontmatter. It is optional: add it when the repository benefits from machine-readable handoff state, and keep field names consistent across the project. Track:
 
 - whether the document is active, archived, or superseded;
 - relative links to the replacement document or documents when it is superseded;
 - whether implementation is not started, in progress, or complete;
-- progress as quoted `N/M`, where `N` is completed stages or tasks and `M` is the total;
+- optionally, progress as quoted `N/M`, where `N` is completed stages or tasks and `M` is the total; derive it from the plan's task checkboxes rather than keeping a separate count, and omit it when the document has no explicit task list;
 - relative links from the document to implementation modules, directories, packages, or files.
 
 Use `archived` for a retained document that is no longer active and has no direct replacement. Use `superseded` when another specification or plan replaces it, and require `superseded_by` to identify the replacement with paths relative to the superseded document. Never mark a document complete solely because its prose is finished. Confirm that the described implementation and relevant verification exist. Archive completed plans and mark replaced plans or specifications as superseded rather than letting them appear active.
 
 ## Work from specification to verified code
 
-When operating in Plan mode, keep the plan in the planning interface while it is under review. After the user approves the plan and implementation begins, save the approved plan as a file in the project's plan directory: use `docs/superpowers/plans/` when that directory exists; otherwise use `docs/plans/`. Follow the project's established plan naming and metadata conventions.
+When preparing a plan, including in Plan mode, keep it in the planning interface or conversation while it is under review. Approval of the plan alone is not authorization to implement it. After approval, perform this documentation handoff before any implementation:
+
+1. Save the approved plan in the project's established plan directory. If no location is established, use `docs/superpowers/plans/` when that directory exists; otherwise use `docs/plans/`. Follow the project's naming and metadata conventions.
+2. Create or update the governing specifications in `docs/SPEC.md` and, when needed, the established `docs/specs/` or `docs/superpowers/specs/` directory. Capture accepted requirements and acceptance criteria, link the plan to its specifications, and follow [references/project-documents.md](references/project-documents.md). Reuse existing specifications when they already cover the approved work; do not turn unresolved proposals into accepted requirements.
+3. Record the approval and saved document links in the project log. Refresh `Current state` to show that the plan is approved and implementation is awaiting the user's decision. Preserve actual implementation status and progress; for new, unimplemented work, use `not-started` and `"0/N"` when the project uses frontmatter.
+4. Report the saved document paths, stop, and ask the user whether to implement the plan now or defer implementation. Explain that this skill requires a separate implementation decision after the documentation handoff. Wait for the answer before starting implementation. If the user has already explicitly authorized implementation as well as approving the plan, complete the documentation handoff first, then proceed without asking for the same authorization again.
+
+If the active mode forbids file edits, wait until edits are permitted, then complete this handoff before implementation. Do not claim the documents were saved while they exist only in the planning interface or conversation. If implementation is deferred, keep the approved documents available for a later session and record the deferral in the project log and `Current state`.
 
 For each implementation task:
 
@@ -95,8 +110,8 @@ Before ending a session:
 1. Inspect the final working tree and distinguish completed changes from pre-existing or unfinished changes.
 2. Run relevant tests, linters, builds, or focused checks; record what passed, failed, or was not run.
 3. Ensure active specs and plans have accurate status, progress, and implementation links.
-4. Ensure the active tracker identifies the current milestone or prioritized backlog work.
+4. If the project keeps a tracker, ensure it identifies the current milestone or prioritized backlog work.
 5. Refresh `PROJECT_LOG.md` so another developer can resume without reconstructing the session from chat. When it is an index, also ensure the current `docs/logs/YYYY-MM-DD.md` file is accurate and linked with a one-sentence description.
 6. Surface contradictions, blockers, assumptions awaiting confirmation, and the single best next action.
 
-Do not claim a clean handoff when the code, tracker, plan state, and `Current state` disagree.
+Do not claim a clean handoff when the code, plan state, `Current state`, and any tracker disagree.

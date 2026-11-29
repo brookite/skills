@@ -46,11 +46,11 @@ implementation_paths:
 
 `superseded_by` is required when `status` is `superseded` and must contain one or more paths relative to the superseded document. Omit it for `active` and `archived` documents. Use `archived` when a document is retained for history but has no direct replacement; use `superseded` only when the listed document or documents take over its role. Preserve the last accurate implementation status and progress when marking a document superseded.
 
-For a specification, count independently verifiable requirements or delivery stages. For a plan, count its explicit implementation tasks. Keep the denominator stable unless scope changes; when it changes, explain the scope change in the document or project log.
+`progress` is optional. When used, count a specification's independently verifiable requirements or delivery stages and a plan's explicit implementation tasks, deriving the numbers from checkboxes where possible. Keep the denominator stable unless scope changes; when it changes, explain the scope change in the document or project log.
 
 ## MVP milestones
 
-`docs/MILESTONES.md` should make the current MVP stage obvious:
+Optional tracker. `docs/MILESTONES.md` should make the current MVP stage obvious:
 
 ```markdown
 # MVP milestones
@@ -80,7 +80,7 @@ Prefer outcome-oriented stages over lists of low-level code tasks. Put detailed 
 
 ## Post-MVP backlog
 
-`docs/BACKLOG.md` should separate near-term improvements from large, underspecified stages:
+Optional tracker. `docs/BACKLOG.md` should separate near-term improvements from large, underspecified stages:
 
 ```markdown
 # Backlog
@@ -152,8 +152,6 @@ For a large project with many stages or complex logic, use `PROJECT_LOG.md` as a
 ```
 
 Name each daily file exactly `YYYY-MM-DD.md`. Keep each index description to one sentence and make it describe the linked file, not merely repeat its date. Read the latest linked log and logs relevant to active work when restoring context; do not load the entire historical archive unless needed.
-
-When establishing project instructions, put a short statement in the applicable `AGENTS.md`, `CLAUDE.md`, or `docs/SPEC.md` naming `manage-app-project` as the skill used to organize agent work and restore context between sessions. Prefer `AGENTS.md` or `CLAUDE.md` when present, and keep a single authoritative statement.
 
 ## Notices and limitations
 
