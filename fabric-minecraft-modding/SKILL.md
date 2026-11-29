@@ -1,188 +1,73 @@
 ---
 name: fabric-minecraft-modding
-description: "Use when adding features to Minecraft Fabric mods, updating Fabric mod code, investigating version-specific Minecraft behavior, reading Fabric Loom/Gradle caches for deobfuscated Minecraft sources, handling Yarn mappings for versions before 26.1 or mappingless projects for 26.1 and newer, checking Fabric Loader, Fabric API, Mod Menu or helper library versions, and implementing changes that must work on the project's current Minecraft version."
+description: "Build, change, debug, test and port Minecraft Fabric mods (Fabric Loader, Fabric API, Loom). Use for any work in a project with fabric.mod.json or Loom, even if Fabric is not named: blocks, items, entities, screens, networking, mixins, class tweakers, datagen (recipes, loot, tags, models, lang), game tests, Yarn/Mojang mappings, porting between Minecraft versions, crashes and bug hunting, or how a vanilla mechanic works in a given version."
 ---
 
 # Fabric Minecraft Modding
 
-Use this skill when the user asks to add, change, debug, or port a feature in a Minecraft Fabric mod. The core rule: implement against the exact Minecraft, mapping mode, Fabric Loader, Fabric API, Loom, and helper library versions used by the project, not against memory of another version.
+Minecraft code changes with every release, and at 26.1 the game stopped being obfuscated, which changed Fabric's whole toolchain. Code written from memory of another version breaks. Always work in this order: **find the exact game version → load that regime's rules → understand the mod → research and implement against that version's sources and docs.**
 
-## Ground Rules
+Paths `scripts/...` and `references/...` are relative to this skill. `{gradle-wrapper}` means `./gradlew` or `gradlew.bat`, run from the mod root.
 
-- Start in the mod project directory and read the build configuration before writing code.
-- Never assume Minecraft APIs are stable across versions; verify names, signatures, behavior, and side/client-server constraints from project-local sources or caches.
-- Determine mapping mode early: use Yarn mappings for versions before 26.1; for 26.1 and newer, treat the project as not needing Yarn mappings unless the build explicitly declares them.
-- Prefer Fabric API events and extension points when they exist. Use Mixins when the feature requires changing vanilla behavior or no stable Fabric hook exists.
-- Treat generated/decompiled Minecraft source as reference material. Do not edit cached Minecraft sources.
-- Keep client-only code out of common/server entrypoints. Use `ClientModInitializer`, environment annotations, and source sets correctly.
-- When the feature touches gameplay state, networking, registries, commands, data components, worldgen, rendering, or screens, verify the project version's exact API shape before implementing.
+## 1. Determine the game version (always first)
 
-## First Pass
-
-Read the project files that determine versions and structure:
+Do not pick rules, docs, API names or examples before this step is done.
 
 ```text
-rg -n "minecraft_version|yarn_mappings|loader_version|fabric_version|loom|mod_version|maven|modImplementation|include|api|implementation" gradle.properties build.gradle build.gradle.kts settings.gradle settings.gradle.kts libs.versions.toml
-rg -n "fabric.mod.json|entrypoints|mixins|accessWidener|environment|depends|breaks|suggests" .
-rg --files src
+python scripts/detect_versions.py <mod-root>
 ```
 
-Capture:
+It reads the Gradle properties, version catalog, build scripts and `fabric.mod.json` files without running Gradle. Its last line is `REGIME: pre-26.1`, `REGIME: 26.1+` or `REGIME: UNRESOLVED`.
 
-- Minecraft version.
-- Mapping mode: Yarn for versions before 26.1, or no mappings needed for 26.1 and newer unless Gradle explicitly configures mappings.
-- Yarn mappings version and namespace only when the project version is before 26.1 or the build explicitly declares Yarn.
-- Fabric Loader version.
-- Fabric API version.
-- Fabric Loom version.
-- Java language level.
-- Mod ID, entrypoints, mixin config files, access widener file.
-- Extra helper libraries such as Mod Menu, Cloth Config, Architectury, Cardinal Components, Trinkets, GeckoLib, Sodium API integration, or custom included jars.
+- **Version rule:** `1.x.y` (up to 1.21.11) → pre-26.1. `year.drop[.hotfix]` such as 26.1, 26.1.2 or 26.3, including `-snapshot-N`, `-pre-N` and `-rc-N`, → 26.1+. Compare the numbers, not the strings. An old-style snapshot (`25w45a`) is decided by the build signals.
+- **Build signals** for 26.1+: plugin `net.fabricmc.fabric-loom`, no `mappings` line, plain `implementation` and no `mod*` configurations, `jar` instead of `remapJar`.
+- **Without Python**, read `minecraft_version` (or its catalog entry) and those signals by hand. `depends.minecraft` in `fabric.mod.json` is only a range to cross-check against.
 
-Use the Gradle wrapper when available. In the commands below, replace `{gradle-wrapper}` with the project's launcher for the current platform: `./gradlew` on POSIX systems or `gradlew.bat` on Windows.
+If the result is UNRESOLVED:
 
-```text
-{gradle-wrapper} -version
-{gradle-wrapper} projects
-{gradle-wrapper} dependencies --configuration modImplementation
-```
+- **Placeholder version:** resolve it with `{gradle-wrapper} properties -q` or `dependencies --configuration compileClasspath`.
+- **Signals disagree:** the port is unfinished. Use the rules for the version the code must compile against after your change, state that assumption, and ask if the request does not make it clear.
+- **Multi-project repo:** run the detector on the subproject you will edit.
 
-If Gradle commands require network and fail due to sandbox/network limits, continue from local files and caches, and state the limitation.
+Note the version, regime, mapping set, and the Loader, Fabric API, Loom and Java versions. The final report needs them.
 
-## Mapping Policy
+## 2. Load the regime rules
 
-Use the project's configured version to decide how to treat mappings:
+Read one file: [references/pre-26.1.md](references/pre-26.1.md) or [references/26.1-and-newer.md](references/26.1-and-newer.md). They hold only what is true for the whole regime. Changes in specific releases are looked up live (step 4). For a port, read the target regime's file as well, and take the steps from the target version's porting guide and blog post, never from memory.
 
-- Versions before 26.1: expect Yarn mappings. Read `gradle.properties`, version catalogs, and Gradle files for the Yarn mapping coordinate/version. Use the Yarn namespace that the project is configured for.
-- Versions 26.1 and newer: do not assume Yarn is needed. Prefer the project's direct deobfuscated Minecraft sources/classes from Loom/Gradle caches. Only use Yarn if the build explicitly declares a Yarn mapping dependency.
-- If the version comparison is ambiguous because the project uses a custom version string, snapshot, branch name, or generated property, resolve the actual value from Gradle configuration or lock files before deciding.
-- When inspecting sources, match the source namespace to the code being edited. Do not mix Yarn names, intermediary names, and official/unmapped names in the same implementation without verifying remapping behavior.
-- For Mixins, access wideners, and descriptors, verify target names and descriptors in the namespace used by the current build, not from old tutorials.
+## 3. Understand the mod
 
-## Find Minecraft Sources
+Find the entrypoints, source sets, registry holders, mixin configs, class tweaker, datagen and tests. Then put new code next to its closest existing relative, in the project's style. When the layout is unfamiliar, read [references/mod-structure.md](references/mod-structure.md).
 
-Look for current-version deobfuscated/remapped Minecraft code in local Gradle/Loom caches before using external docs. For versions before 26.1, include Yarn mapping artifacts in the search. For 26.1 and newer, prioritize mappingless/current deobfuscated Minecraft artifacts and only search Yarn artifacts if the build declares Yarn.
+**Bug, crash or review task:** continue with [references/debugging.md](references/debugging.md), then use steps 4-7 for the fix.
 
-Common places to inspect:
+## 4. Research in this order
 
-```text
-./.gradle/loom-cache/
-./.gradle/loom-cache/minecraftMaven/
-./.gradle/caches/
-~/.gradle/caches/fabric-loom/
-~/.gradle/caches/modules-2/files-2.1/
-~/.gradle/caches/loom-cache/
-~/.gradle/loom-cache/
-.idea/libraries/
-build/.gradle/
-```
+1. **The project's code and the game and Fabric API sources for the exact version** from the Loom and Gradle caches (`{gradle-wrapper} genSources`; see [references/minecraft-sources.md](references/minecraft-sources.md)). This is the ground truth, including for how game mechanics work.
+2. **Fabric docs**, https://docs.fabricmc.net/develop, in the docs version that matches the project. Find pages through the live sitemap https://docs.fabricmc.net/sitemap.xml:
+   `python scripts/fabric_docs.py search <words> --version <mc>`, then `fetch <path> --version <mc> [--section <heading>]`.
+3. **Fabric blog**, https://fabricmc.net/blog/ (`fabric_docs.py blog`). A post for each release lists the toolchain and Fabric API changes, often before the docs catch up. Read it for ports, for versions you do not know well, and for missing APIs.
+4. **minecraft.wiki**, only for what a mechanic is meant to do. It can be incomplete or wrong, so confirm in the source.
 
-Determine the Gradle user home from the `Gradle user home` line printed by `{gradle-wrapper} -version`. Search existing project and user cache roots by Minecraft version, mapping mode, and likely class names. These `rg` commands work across supported platforms when given the resolved path explicitly:
+Memory and tutorials come last, and only after checking them against 1-2. Details and fallbacks without network access: [references/fabric-docs.md](references/fabric-docs.md).
 
-```text
-rg --files --hidden --no-ignore .gradle "<Gradle user home>" | rg "loom|minecraftMaven|minecraft.*sources?\.jar|mapped.*\.jar|intermediary.*\.jar|yarn.*\.jar"
-rg --files --hidden --no-ignore .idea/libraries | rg "Minecraft|Yarn|fabric|loom|sources"
-```
+## 5. Choose the integration point
 
-Loom cache layout varies by Loom and Gradle versions. `./.gradle/loom-cache/minecraftMaven` is a good first place, but not the only one. Also inspect generated IDE libraries and Gradle module cache entries for attached `-sources.jar`.
+- Use a **Fabric API** hook when one exists; [references/fabric-api-map.md](references/fabric-api-map.md) shows what it covers. Use a **Mixin** only when you must change vanilla behaviour and no hook exists. Before writing one, read [references/mixins.md](references/mixins.md) (choosing an injector, targeting, hard cases), and verify the target in this version's sources.
+- Use the **class tweaker** for access, interface injection and enum extension.
+- Keep **client-only code** in the client source set or entrypoint. The server owns game state; the client owns presentation and input.
 
-If only jars exist, inspect them:
+Tell the user the integration point you chose and why.
 
-```text
-jar tf path/to/sources.jar | rg "net/minecraft/.+\\.java$"
-jar xf path/to/sources.jar net/minecraft/path/ClassName.java
-```
+## 6. Plan datagen and tests before coding
 
-On Windows, `jar` accepts forward slashes inside jar paths; quote filesystem paths that contain spaces.
+- **Datagen** ([recipe](references/recipe-datagen.md)) when the feature adds data files: recipes, loot tables, tags, models, blockstates, lang, advancements, dynamic registry entries. Extend existing datagen; never hand-edit the generated output.
+- **Automated tests** ([recipe](references/recipe-gametest.md)) when the behaviour would otherwise need repeated manual testing: game tests for world logic, client game tests for UI and rendering, unit tests for pure logic. For a complex feature, cover the main path and the riskiest edge case, run the tests yourself, and say when you skipped tests for a trivial change.
 
-If sources are not present but compiled mapped jars are present, use the best available local decompiler only when needed, and record that the source is decompiled. Prefer reading cached sources over producing a fresh decompile.
+## 7. Implement and verify
 
-## Find Relevant Vanilla Code
+Make the smallest coherent change. Touch `fabric.mod.json`, mixin configs, the class tweaker and build files only when the change requires it. Verify with the cheapest check first (`compileJava`, `runDatagen`), then `build` and the test tasks; `{gradle-wrapper} tasks --all` lists what exists. Use `runClient` or `runServer` only on request, or when nothing automated can check the change. If Gradle needs network access and cannot get it, continue from caches and say so.
 
-For a requested feature, identify the vanilla classes and methods it will touch before proposing implementation.
+## Final report
 
-Good anchors:
-
-- Blocks/items/entities: registry classes, `Block`, `Item`, `Entity`, `BlockEntity`, `ScreenHandler`, `Recipe`, model/render classes.
-- Player/gameplay events: `PlayerEntity`, `ServerPlayerEntity`, `LivingEntity`, `DamageSource`, `World`, `ServerWorld`, advancement/stat classes.
-- Commands: Brigadier command registration, `CommandManager`, server command source classes.
-- Networking: `ClientPlayNetworking`, `ServerPlayNetworking`, payload classes for the current version, packet codecs.
-- Client UI/rendering: screen classes, HUD/render callbacks, key bindings, client tick events.
-- Data/components/tags: data component APIs, NBT APIs, tag keys, registries.
-- Worldgen/loot/recipes: bootstrap/datagen APIs, JSON schemas, registry keys.
-
-Use `rg` on extracted sources or cached source directories for method names, strings, field names, and class names from the feature request. Read enough surrounding code to understand call order, side effects, and version-specific constraints.
-
-## Fabric And Helper Libraries
-
-Use the project's resolved dependencies or Gradle files to understand Fabric and helper libraries. Search local Gradle caches for their source jars, substituting the resolved Gradle user home:
-
-```text
-rg --files --hidden --no-ignore .gradle "<Gradle user home>/caches/modules-2/files-2.1" | rg "(fabric-api|fabric-loader|modmenu|cloth-config).*sources.*\.jar"
-```
-
-When source jars exist, inspect APIs directly. When they do not, read official docs or upstream source if network is available and the user/task needs it. Always match documentation to the project's dependency version or closest compatible version.
-
-Check Fabric API event availability before writing a Mixin. If an event exists for the feature, prefer it unless the event cannot provide the required data or timing.
-
-## Implementation Workflow
-
-1. Read version/build metadata.
-2. Locate and inspect relevant Minecraft/Fabric/helper library source for this project version.
-3. Explain the candidate integration point briefly: event, registry, Mixin target, access widener, networking, config, datagen, or client entrypoint.
-4. Implement the smallest coherent feature in the repo's existing package/style.
-5. Update `fabric.mod.json`, mixin config, access widener, resources, datagen, or build files only when required.
-6. Compile or run focused Gradle tasks:
-
-```text
-{gradle-wrapper} compileJava
-{gradle-wrapper} build
-{gradle-wrapper} runClient
-{gradle-wrapper} runServer
-```
-
-Choose the smallest meaningful verification first. Do not run a full client/server if compilation already exposes the issue and the user did not ask for runtime testing.
-
-## Mixins And Access Wideners
-
-Use Mixins deliberately:
-
-- Confirm the target class and method descriptor from current-version sources and the active mapping mode.
-- Prefer stable injection points such as method head/tail only when behavior allows it.
-- For fragile injections, verify bytecode or mapped descriptors when possible.
-- Keep injected methods small and side-aware.
-- Use access wideners for access problems when they are cleaner than accessor mixins and supported by the project.
-- Update mixin JSON and `fabric.mod.json` access widener entries carefully.
-
-When a Mixin fails to apply, inspect the exact target name, descriptor, remap setting, environment side, Minecraft version, and active mapping mode.
-
-## Client, Server, And Networking
-
-- Client-only: rendering, screens, HUD, key bindings, client tick, model loading, client config UI.
-- Server/common: gameplay logic, registries, commands, loot, recipes, world data, persistence.
-- Networking: verify current Fabric API packet registration and payload APIs for the Minecraft version. Packet APIs changed across versions; do not use old examples blindly.
-- Multiplayer features must validate authority: server owns gameplay state, client owns presentation/input.
-
-## Version-Specific Notes
-
-Before using examples from memory or the internet, check whether the project uses modern APIs for:
-
-- Registry keys and dynamic registries.
-- Item/data components versus older NBT patterns.
-- Text/Identifier constructors and factory methods.
-- Networking payload codecs and packet registration.
-- Rendering callback signatures.
-- Command registration callback signatures.
-- Datagen provider constructors and registry wrapper APIs.
-
-If an API changed recently, prefer code patterns from local sources and dependency source jars over old tutorials.
-
-## Final Response
-
-Report:
-
-- Detected Minecraft version, mapping mode, Yarn version if used, Fabric Loader, Fabric API, Loom, and Java versions.
-- Which Minecraft/Fabric/helper source files or cached jars were inspected.
-- The chosen integration point and why it matches this version.
-- Files changed and verification run.
-- Any remaining uncertainty, especially if sources/docs were missing, Gradle could not resolve dependencies, or runtime testing was not performed.
+Report the version and regime (with the mapping set) and the Loader, Fabric API, Loom and Java versions. Then list the sources used (docs URLs with their version; wiki facts marked as confirmed in code or not), the integration point, files changed, datagen and tests with the tasks run and their results, and for a bug its cause and reproduction. End with what remains uncertain or untested.
