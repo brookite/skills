@@ -1,0 +1,7 @@
+interface:
+  display_name: "Browser Automation"
+  short_description: "Playwright browser automation and live UI tests with safe handoff to the user"
+  default_prompt: "Use $browser-automation to automate this routine or test this web interface with Playwright, asking before browser use, handing captcha and login steps to me, and staying away from unsafe sites."
+
+policy:
+  allow_implicit_invocation: true
