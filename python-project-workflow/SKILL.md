@@ -1,6 +1,6 @@
 ---
 name: python-project-workflow
-description: "Develop, modify, debug, review, and verify Python projects and standalone Python scripts. Use when working with .py files or Python repositories, especially projects managed by uv or configured through pyproject.toml, and when Ruff linting and formatting, Pyright type checking, Python-version-aware implementation, or type annotations are required."
+description: "Develop, modify, debug, review, and verify Python projects and standalone Python scripts. Use when working with .py files or Python repositories, especially projects managed by uv or configured through pyproject.toml, and when Ruff linting and formatting, type checking with ty or the project's checker, Python-version-aware implementation, or type annotations are required."
 ---
 
 # Python Project Workflow
@@ -97,15 +97,19 @@ Use the project's intended paths or the smallest complete affected scope.
 
 Run the type checker only after Ruff passes.
 
-Use the project's configured checker (Pyright, mypy, ty, or another) with its configuration and mode. Never relax project settings, and do not change checker configuration just to select a mode. If the project configures no checker, use Pyright; its default `standard` mode applies when the project sets none, and a stricter mode the project configured stays in force.
+Use the project's established command or configured checker with its existing settings and mode. Never relax project settings or change checker configuration just to select a mode.
 
-Use the established project command when one exists. Otherwise run:
+If the project has no established type-checking workflow, use ty:
 
 ```bash
-pyright PATHS
+ty check PATHS
 ```
 
-Prefix it with `uv run` in uv-managed projects. Analyze every reported error and fix the code or annotations yourself. Do not use `Any`, casts, ignores, exclusions, or relaxed checker settings merely to make the check pass. Repeat until the affected scope passes.
+Resolve ty configuration like Ruff's: use the project's `ty.toml` or `[tool.ty]` in `pyproject.toml` when present; otherwise use this skill's bundled `<skill-directory>/ty.toml`. Verify that the bundled file exists, then add `--config-file "<skill-directory>/ty.toml" --python-version X.Y` with the detected target version. If the file is missing or invalid, report that configuration is unavailable instead of silently using ty defaults.
+
+If ty is unavailable and Pyright is already available in the selected environment, use `pyright PATHS` as the fallback. Prefix these commands with `uv run` in uv-managed projects.
+
+Analyze every reported error and fix the code or annotations yourself. Do not use `Any`, casts, ignores, exclusions, or relaxed checker settings merely to make the check pass. Repeat until the affected scope passes.
 
 ## Verify And Report
 
