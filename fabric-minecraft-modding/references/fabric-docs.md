@@ -2,10 +2,7 @@
 
 ## Fabric docs
 
-- Site: https://docs.fabricmc.net/develop
-- Live index of all pages: https://docs.fabricmc.net/sitemap.xml
-
-Pages are added, moved and versioned, so always search the live sitemap and do not guess URLs. The sitemap is about 670 KB with every locale, so never read it whole:
+Pages are added, moved and versioned, so always search the live sitemap (https://docs.fabricmc.net/sitemap.xml) and do not guess URLs. The sitemap is about 670 KB with every locale, so never read it whole:
 
 ```text
 python scripts/fabric_docs.py search <words> [--version <mc>] [--check]
@@ -29,7 +26,7 @@ https://fabricmc.net/blog/ (`fabric_docs.py blog`, then `post <url>`). Around ea
 
 ## minecraft.wiki
 
-https://minecraft.wiki explains intended vanilla behaviour: numbers, tick timings, mob behaviour, redstone rules, and the change history by version (`Java Edition <version>` pages). It is community-written, can lag behind or mix Java and Bedrock, and does not describe the code. Use it for orientation, then confirm in the decompiled source.
+https://minecraft.wiki explains intended vanilla behaviour: numbers, tick timings, mob behaviour, redstone rules, and the change history by version (`Java Edition <version>` pages). It is community-written, can lag behind or mix Java and Bedrock, and does not describe the code.
 
 ```text
 https://minecraft.wiki/api.php?action=query&list=search&srsearch=<words>&format=json&srlimit=5

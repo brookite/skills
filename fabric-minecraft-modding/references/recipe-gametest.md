@@ -1,6 +1,6 @@
 # Recipe: automated tests (game tests and unit tests)
 
-Manual play-testing is slow, and the user has to repeat it after every change. Fabric can run three kinds of tests without a human: JUnit **unit tests**, **server game tests** inside a real level, and **client game tests** that drive a real client. For any non-trivial feature, cover the main behaviour with an automated test, run it yourself and report the result.
+Manual play-testing is slow, and the user has to repeat it after every change. Fabric can run three kinds of tests without a human: JUnit **unit tests**, **server game tests** inside a real level, and **client game tests** that drive a real client.
 
 The test APIs have changed several times across Minecraft versions: annotations, the test context class, how structures and environments are declared, and the Gradle setup. Take code shapes from the docs and sources for the project's version, never from memory or from this file.
 
@@ -13,7 +13,7 @@ The test APIs have changed several times across Minecraft versions: annotations,
 | Something only the client shows or does: screens, HUD, key mappings, rendering, client-server sync, the join flow | Client game test | open the config screen, click a button, take a screenshot |
 | A fixed bug | Whatever kind reproduces it | a regression test that failed before the fix |
 
-Check outcomes (block states, item counts, entity health, received payloads), not implementation details. For a complex feature, cover at least the main path and the riskiest edge case: empty input, a full inventory, unloaded neighbours, or a player without permission.
+Check outcomes (block states, item counts, entity health, received payloads), not implementation details. Typical risky edge cases: empty input, a full inventory, unloaded neighbours, or a player without permission.
 
 ## Where to find the current way to do it
 
@@ -22,9 +22,7 @@ Check outcomes (block states, item counts, entity health, received payloads), no
 - The test API in the project's Fabric API: the `fabric-gametest-api-v1` and `fabric-client-gametest-api-v1` sources jars ([minecraft-sources.md](minecraft-sources.md#fabric-api-and-helper-library-sources)). The vanilla `gametest` package in the decompiled game holds the helper's assertion and wait methods.
 - Existing tests in the project are the best template when it has any.
 
-## What a setup consists of
-
-These parts are stable in concept, but take the exact syntax from the docs:
+## What a setup consists of (concepts; syntax from the docs)
 
 - **Unit tests:** the `fabric-loader-junit` test dependency, JUnit Platform enabled in the `test` task, and tests in `src/test/java`. Tests that touch registries (items, blocks, components) must bootstrap the game once before they run. The docs give the exact calls; the typical symptom of a missing bootstrap is a `Not bootstrapped` exception.
 - **Game tests:** a `fabricApi { configureTests { ... } }` block, preferably with its own source set (`src/gametest`) so tests stay out of the release jar. That source set gets its own small `fabric.mod.json` with a separate mod id and `fabric-gametest` / `fabric-client-gametest` entrypoints that list the test classes. Running game tests needs the Minecraft EULA accepted in the test config; tell the user when you turn that on.

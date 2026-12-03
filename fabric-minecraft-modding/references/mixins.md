@@ -11,7 +11,6 @@ Sources, for depth and exact syntax:
 - A mixin class is merged into the **bytecode** of its target class before that class loads. The mixin class does not exist at runtime, so never instantiate it or reference it as a type, except accessor interfaces. You target bytecode, not decompiled source: lambdas, inner classes, merged `if` branches and compiler-generated code look different there.
 - Register every mixin class in `<modid>.mixins.json` (`package`, plus the `mixins`, `client` and `server` arrays). A client-only target in `mixins` crashes the dedicated server.
 - Fabric Loader bundles **MixinExtras**. Prefer its injectors because they **chain**: several mods can modify the same spot. `@Redirect`, `@ModifyConstant` and `@Overwrite` replace code, so only one mod can win, and that breaks compatibility. Use them only when incompatibility is the intent.
-- Pre-26.1: write names in the dev mapping set; Loom's refmap translates them, and targets outside Minecraft need `remap = false`. 26.1+: write the real names, with no refmap or `remap`.
 
 ## Choose the tool
 

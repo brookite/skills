@@ -21,9 +21,7 @@ The provider classes and their method signatures change between Minecraft versio
 - The provider classes in the project's Fabric API: search the `fabric-data-generation-api-v1` sources jar ([minecraft-sources.md](minecraft-sources.md#fabric-api-and-helper-library-sources)) with `rg "class Fabric\w*Provider"`.
 - Vanilla's own data providers in the decompiled game (`rg "implements DataProvider"`) show how each JSON type is built for this version.
 
-## What a setup consists of
-
-These parts are stable in concept, but take the exact syntax from the docs for your version:
+## What a setup consists of (concepts; syntax from the docs)
 
 1. A `fabricApi { configureDataGeneration { ... } }` block in the build script. Enable the client option when you generate models or other client-side data.
 2. An entrypoint class implementing `DataGeneratorEntrypoint` that creates a pack and adds one provider per data type. Dynamic registry content (enchantments, damage types, worldgen features) is also bootstrapped from this class.

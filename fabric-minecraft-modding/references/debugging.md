@@ -15,7 +15,7 @@ Dev evidence lives in the run directory (`run/`, or `build/run/...` for test run
 ## Reading errors
 
 - **Intermediary names** (`class_1234`, `method_5678`) in pre-26.1 production logs: translate them for the exact version (https://mappings.dev, Linkie) before you search the code.
-- **Mixin errors** (`Mixin apply failed`, `InvalidInjectionException`, `Critical injection failure`, `@Shadow ... not located`): the target, descriptor or injection point does not exist in this version. Compare with the current source ([mixins.md](mixins.md)). Pre-26.1, also check the refmap and `remap` flags.
+- **Mixin errors** (`Mixin apply failed`, `InvalidInjectionException`, `Critical injection failure`, `@Shadow ... not located`): the target, descriptor or injection point does not exist in this version. Compare with the current source ([mixins.md](mixins.md)) and the regime file's mixin rules.
 - **Wrong side** (`Cannot load class ... in environment type SERVER`, a client `ClassNotFoundException`): common code touches client classes.
 - **Registries** (`Registry is already frozen`, `Not bootstrapped`, unknown or duplicate ids, registry sync disconnects): content is registered too late, on one side only, or under a wrong or duplicate id.
 - **Networking** (decoder or payload errors on disconnect): the codecs differ between sides, or a payload type or receiver is not registered on the right side.
