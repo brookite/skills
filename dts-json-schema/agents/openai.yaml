@@ -1,0 +1,7 @@
+interface:
+  display_name: "DTS JSON Schema"
+  short_description: "Readable .d.ts descriptions of JSON data, generated JSON Schema and validation"
+  default_prompt: "Use $dts-json-schema to describe this JSON data as a readable .d.ts file, generate its JSON Schema, and validate the examples against it."
+
+policy:
+  allow_implicit_invocation: false
