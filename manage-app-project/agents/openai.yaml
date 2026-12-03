@@ -1,4 +1,4 @@
 interface:
   display_name: "Manage App Project"
-  short_description: "Maintain app project context and documentation"
-  default_prompt: "Use $manage-app-project to restore this app project context, continue the work, and leave its documentation ready for handoff."
+  short_description: "Keep app project state ready for handoff"
+  default_prompt: "Use $manage-app-project to restore this app project's state, continue the work, and leave the state ready for handoff."
